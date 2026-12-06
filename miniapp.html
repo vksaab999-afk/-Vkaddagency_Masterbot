@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>SaaS Funnel Dashboard</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: #101622;
+      --border: rgba(255, 209, 102, 0.2);
+      --gold: #ffd166;
+      --gold-dim: rgba(255, 209, 102, 0.14);
+      --green: #34d399;
+      --blue: #38bdf8;
+      --red: #f87171;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255, 209, 102, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.12), transparent 45%),
+        var(--bg);
+      color: #ffffff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 14px 14px 32px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .countdown-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--green);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .countdown-pill.expired { color: var(--red); background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.35); }
+
+    .head-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+
+    .btn-sm {
+      background: var(--gold-dim);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      color: var(--gold);
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-green {
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: var(--green);
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-red {
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--red);
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .client-card {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .c-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .c-name { font-size: 14px; font-weight: 800; color: #f8fafc; }
+    .c-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .c-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .control-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .ctrl-title { font-size: 13px; font-weight: 800; color: #f8fafc; }
+    .ctrl-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .date-input-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 170px; }
+    .date-label { font-size: 12px; font-weight: 700; color: var(--gold); }
+
+    .date-input {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color-scheme: dark;
+      width: 100%;
+    }
+
+    .date-actions { display: flex; gap: 6px; }
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.active { background: var(--gold-dim); border-color: rgba(255, 209, 102, 0.55); color: var(--gold); }
+
+    .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: rgba(148, 163, 184, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: 0.25s; border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute; content: "";
+      height: 20px; width: 20px; left: 3px; bottom: 3px;
+      background-color: #ffffff; transition: 0.25s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: rgba(52, 211, 153, 0.35); border-color: var(--green); }
+    input:checked + .slider:before { transform: translateX(22px); background-color: var(--green); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 14px; }
+    .kpi.highlight { border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(160deg, rgba(16, 185, 129, 0.09), var(--panel)); }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
+    .kpi-num { font-size: 26px; font-weight: 900; margin-top: 6px; line-height: 1.1; }
+    .kpi-foot { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    .c-gold { color: var(--gold); }
+    .c-green { color: var(--green); }
+    .c-blue { color: var(--blue); }
+
+    .funnel-box { background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .funnel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sec-title { font-size: 13px; font-weight: 800; color: #e2e8f0; letter-spacing: 0.3px; }
+    .rate-pill { background: rgba(255, 209, 102, 0.14); color: var(--gold); border: 1px solid rgba(255, 209, 102, 0.35); font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .bar-track { width: 100%; height: 10px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #34d399); border-radius: 999px; transition: width 0.45s ease; }
+    .funnel-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+    .feed-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .feed-item { background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .feed-id { font-size: 12px; font-weight: 800; color: #f8fafc; }
+    .feed-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; }
+    .b-joined { background: rgba(52, 211, 153, 0.16); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .b-wait { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+    .b-capi { background: rgba(56, 189, 248, 0.15); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.3); }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); padding: 14px; overflow: auto; z-index: 60; }
+    .modal-card { max-width: 480px; margin: 12px auto; background: var(--panel); border: 1px solid rgba(255, 209, 102, 0.38); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .f-group { display: flex; flex-direction: column; gap: 4px; }
+    .f-lbl { font-size: 11px; font-weight: 700; color: var(--gold); }
+    .f-inp, .f-ta {
+      width: 100%; background: #090d16; color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 9px 11px; font-size: 12px;
+    }
+    .f-ta { min-height: 120px; font-family: Consolas, monospace; font-size: 11px; resize: vertical; }
+    .btn-save { width: 100%; padding: 11px; border-radius: 12px; border: none; background: linear-gradient(135deg, #ffd166, #f59e0b); color: #07090e; font-weight: 900; font-size: 13px; cursor: pointer; }
+    .btn-cancel { width: 100%; padding: 9px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: transparent; color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer; }
+    .msg-box { font-size: 11px; color: var(--green); word-break: break-all; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand-row">
+      <img
+        class="avatar"
+        id="brandAvatar"
+        src="https://d1yei2z3i6k35z.cloudfront.net/10628079/6b0e400d66a311.93000637_WhatsAppImage2026-12-01at9.00.14AM.jpeg"
+        alt="Avatar"
+      />
+      <div>
+        <div class="app-title" id="brandTitle">VIP ANALYTICS</div>
+        <div class="app-sub" id="scopeLabel">All Time • Real-Time Live Sync</div>
+        <div class="countdown-pill" id="countdownBadge" style="display:none;">30d 00h 00m left</div>
+      </div>
+    </div>
+    <div class="head-actions" id="headerActions">
+      <button class="btn-sm" id="btnEditBrand" style="display:none;" onclick="openBrandEditModal()">Edit</button>
+      <button class="btn-sm" id="btnAddClient" style="display:none;" onclick="openAddModal()">+ Add Client</button>
+      <button class="btn-sm" id="btnCodeTool" style="display:none;" onclick="openCodeModal()">Code Updater</button>
+      <button class="btn-sm" id="btnSync" onclick="refreshCurrent()">Sync</button>
+    </div>
+  </div>
+
+  <!-- MASTER ADMIN VIEW (No Funnel Analytics Clutter) -->
+  <div id="masterView" style="display:none;">
+    <div id="clientsListBox"></div>
+  </div>
+
+  <!-- CLIENT DASHBOARD VIEW -->
+  <div id="clientView" style="display:none;">
+    <div class="date-bar">
+      <div class="date-input-wrap">
+        <span class="date-label">Date:</span>
+        <input type="date" id="datePicker" class="date-input" onchange="onDatePicked(this.value)" />
+      </div>
+      <div class="date-actions">
+        <button class="chip-btn" id="btnToday" onclick="setTodayDate()">Today</button>
+        <button class="chip-btn active" id="btnAll" onclick="setAllDates()">All</button>
+      </div>
+    </div>
+
+    <div class="control-card">
+      <div>
+        <div class="ctrl-title">Join Request Auto-Approve</div>
+        <div class="ctrl-sub" id="autoApproveSub">OFF • Requests stay pending until manual approval</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="autoApproveToggle" onchange="toggleAutoApprove(this.checked)" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Tracked Clicks</div>
+        <div class="kpi-num c-gold" id="mClicks">0</div>
+        <div class="kpi-foot">Bot/crawler filtered</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Bot Starts</div>
+        <div class="kpi-num c-blue" id="mStarts">0</div>
+        <div class="kpi-foot">Reached Telegram bot</div>
+      </div>
+      <div class="kpi highlight">
+        <div class="kpi-label">Real Joins</div>
+        <div class="kpi-num c-green" id="mJoins">0</div>
+        <div class="kpi-foot">Confirmed in channel</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Meta CAPI Sent</div>
+        <div class="kpi-num" id="mCapi">0</div>
+        <div class="kpi-foot">Subscribe events fired</div>
+      </div>
+    </div>
+
+    <div class="funnel-box">
+      <div class="funnel-head">
+        <span class="sec-title">Click → Real Join Conversion</span>
+        <span class="rate-pill" id="mRate">0%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="mBar"></div></div>
+      <div class="funnel-legend">
+        <span>Live auto-sync every 2.5s</span>
+        <span id="mLastSync">Connecting...</span>
+      </div>
+    </div>
+
+    <div class="sec-title" id="feedHeading">Recent Funnel Activity</div>
+    <div class="feed-list" id="feedList">
+      <div class="feed-item"><span class="feed-sub">Loading live data...</span></div>
+    </div>
+  </div>
+
+  <!-- ADD CLIENT MODAL -->
+  <div class="modal-bg" id="addModal">
+    <div class="modal-card">
+      <div class="app-title">+ Add New Client</div>
+      <div class="f-group"><span class="f-lbl">Client Name *</span><input class="f-inp" id="fName" placeholder="e.g. Rahul VIP Channel" /></div>
+      <div class="f-group"><span class="f-lbl">DP / Logo Image URL</span><input class="f-inp" id="fAvatar" placeholder="https://..." /></div>
+      <div class="f-group"><span class="f-lbl">Client Bot Token *</span><input class="f-inp" id="fToken" placeholder="123456789:AAF..." /></div>
+      <div class="f-group"><span class="f-lbl">Telegram Channel ID *</span><input class="f-inp" id="fChannel" placeholder="-1001234567890" /></div>
+      <div class="f-group"><span class="f-lbl">Meta Pixel ID</span><input class="f-inp" id="fPixel" placeholder="2014734649195940" /></div>
+      <div class="f-group"><span class="f-lbl">Meta CAPI Access Token</span><input class="f-inp" id="fCapi" placeholder="EAAG..." /></div>
+      <div class="f-group"><span class="f-lbl">Meta Test Event Code (Optional)</span><input class="f-inp" id="fTestCode" placeholder="TEST12345" /></div>
+      <div class="f-group"><span class="f-lbl">Client Admin Telegram IDs (Comma separated)</span><input class="f-inp" id="fAdmins" placeholder="512345678, 598765432" /></div>
+      <div class="f-group"><span class="f-lbl">Landing Page URL</span><input class="f-inp" id="fLanding" placeholder="https://..." /></div>
+      <div class="f-group"><span class="f-lbl">Subscription Days</span><input class="f-inp" id="fDays" type="number" value="30" /></div>
+      <button class="btn-save" id="btnSaveClient" onclick="createClient()">Save & Activate Bot</button>
+      <button class="btn-cancel" onclick="closeModal('addModal')">Close</button>
+      <div class="msg-box" id="addOutput"></div>
+    </div>
+  </div>
+
+  <!-- EDIT CLIENT MODAL (Token / Admins / Pixel / CAPI / DP / Name) -->
+  <div class="modal-bg" id="editClientModal">
+    <div class="modal-card">
+      <div class="app-title" id="editModalTitle">Edit Client</div>
+      <input type="hidden" id="eClientId" />
+      <div class="f-group"><span class="f-lbl">Name</span><input class="f-inp" id="eName" /></div>
+      <div class="f-group"><span class="f-lbl">DP / Avatar URL</span><input class="f-inp" id="eAvatar" /></div>
+      <div class="f-group"><span class="f-lbl">New Bot Token (Leave blank to keep current)</span><input class="f-inp" id="eToken" placeholder="Paste new token if changing" /></div>
+      <div class="f-group"><span class="f-lbl">Channel ID</span><input class="f-inp" id="eChannel" /></div>
+      <div class="f-group"><span class="f-lbl">Meta Pixel ID</span><input class="f-inp" id="ePixel" /></div>
+      <div class="f-group"><span class="f-lbl">New CAPI Token (Leave blank to keep current)</span><input class="f-inp" id="eCapi" placeholder="Paste new CAPI token if changing" /></div>
+      <div class="f-group"><span class="f-lbl">Admin Telegram IDs (Comma separated)</span><input class="f-inp" id="eAdmins" /></div>
+      <button class="btn-save" onclick="saveClientEdits()">Save & Sync Webhook</button>
+      <button class="btn-cancel" onclick="closeModal('editClientModal')">Close</button>
+      <div class="msg-box" id="editOutput"></div>
+    </div>
+  </div>
+
+  <!-- BRAND QUICK EDIT MODAL (For Client DP & Name) -->
+  <div class="modal-bg" id="brandModal">
+    <div class="modal-card">
+      <div class="app-title">Edit Profile (DP & Name)</div>
+      <div class="f-group"><span class="f-lbl">Display Name</span><input class="f-inp" id="bName" /></div>
+      <div class="f-group"><span class="f-lbl">DP / Image URL</span><input class="f-inp" id="bAvatar" /></div>
+      <button class="btn-save" onclick="saveBrandEdits()">Update DP & Name</button>
+      <button class="btn-cancel" onclick="closeModal('brandModal')">Close</button>
+      <div class="msg-box" id="brandOutput"></div>
+    </div>
+  </div>
+
+  <!-- LANDING PAGE CODE UPDATER MODAL -->
+  <div class="modal-bg" id="codeModal">
+    <div class="modal-card">
+      <div class="app-title">Landing Page Code Updater</div>
+      <div class="f-group">
+        <span class="f-lbl">Select Client</span>
+        <select class="f-inp" id="codeClientSelect"></select>
+      </div>
+      <div class="f-group">
+        <span class="f-lbl">Paste Your Landing Page Code</span>
+        <textarea class="f-ta" id="rawCodeInput" placeholder="Paste client HTML/JS code here..."></textarea>
+      </div>
+      <button class="btn-save" onclick="runCodeUpdate()">Update Code (Keep Design Same)</button>
+      <div class="f-group">
+        <span class="f-lbl">Updated Code (Send to Client to Replace)</span>
+        <textarea class="f-ta" id="updatedCodeOutput" readonly placeholder="Updated code will appear here..."></textarea>
+      </div>
+      <button class="btn-sm" onclick="copyUpdatedCode()">Copy Updated Code</button>
+      <button class="btn-cancel" onclick="closeModal('codeModal')">Close</button>
+      <div class="msg-box" id="codeMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    let tgUserId = null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+          tgUserId = Number(tg.initDataUnsafe.user.id);
+        }
+      } catch (e) {}
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode") || (params.get("client_id") === "master" ? "master" : "client");
+    let activeClientId = params.get("client_id") || (mode === "master" ? "master" : "");
+    let activeDate = "";
+    let remainingSeconds = 0;
+    let cachedClients = [];
+    let isFetching = false;
+
+    function openModal(id) { document.getElementById(id).style.display = "block"; }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+    function getISTDateString(offsetDays = 0) {
+      const now = new Date(Date.now() + (5.5 * 60 + offsetDays * 1440) * 60000);
+      return now.toISOString().slice(0, 10);
+    }
+
+    function updateDateButtons() {
+      const todayStr = getISTDateString(0);
+      document.getElementById("btnAll").classList.toggle("active", !activeDate);
+      document.getElementById("btnToday").classList.toggle("active", activeDate === todayStr);
+      document.getElementById("datePicker").value = activeDate || "";
+      document.getElementById("scopeLabel").textContent = activeDate
+        ? `Date: ${activeDate} • Real-Time Live Sync`
+        : "All Time • Real-Time Live Sync";
+      document.getElementById("feedHeading").textContent = activeDate
+        ? `Activity on ${activeDate}`
+        : "Recent Funnel Activity";
+    }
+
+    function onDatePicked(val) { activeDate = val || ""; updateDateButtons(); fetchClientStats(true); }
+    function setTodayDate() { activeDate = getISTDateString(0); updateDateButtons(); fetchClientStats(true); }
+    function setAllDates() { activeDate = ""; updateDateButtons(); fetchClientStats(true); }
+
+    function formatCountdown(sec) {
+      if (!sec || sec <= 0) return "Expired / Stopped";
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m left`;
+    }
+
+    function tickCountdown() {
+      const badge = document.getElementById("countdownBadge");
+      if (mode !== "client" || !activeClientId || activeClientId === "master") {
+        badge.style.display = "none";
+        return;
+      }
+      badge.style.display = "inline-block";
+      if (remainingSeconds > 0) {
+        remainingSeconds -= 1;
+        badge.textContent = `⏳ ${formatCountdown(remainingSeconds)}`;
+        badge.classList.remove("expired");
+      } else {
+        badge.textContent = "⛔ Plan Expired • Bot Stopped";
+        badge.classList.add("expired");
+      }
+    }
+
+    async function loadClientsList() {
+      try {
+        const q = tgUserId ? `?tg_user_id=${tgUserId}&_ts=${Date.now()}` : `?_ts=${Date.now()}`;
+        const res = await fetch(`${window.location.origin}/api/clients${q}`, { cache: "no-store" });
+        const data = await res.json();
+        cachedClients = data.clients || [];
+
+        const sel = document.getElementById("codeClientSelect");
+        sel.innerHTML = cachedClients.map(c => `<option value="${c.client_id}">${c.name} (${c.client_id})</option>`).join("");
+
+        if (mode === "master") {
+          document.getElementById("brandTitle").textContent = "MASTER SAAS CONTROL";
+          document.getElementById("scopeLabel").textContent = "Client Management • Code Updater • 30d Renewals";
+          document.getElementById("btnAddClient").style.display = "inline-block";
+          document.getElementById("btnCodeTool").style.display = "inline-block";
+          document.getElementById("masterView").style.display = "block";
+          document.getElementById("clientView").style.display = "none";
+          renderMasterClients();
+        } else {
+          document.getElementById("btnEditBrand").style.display = "inline-block";
+          document.getElementById("masterView").style.display = "none";
+          document.getElementById("clientView").style.display = "block";
+        }
+      } catch (e) {}
+    }
+
+    function renderMasterClients() {
+      const box = document.getElementById("clientsListBox");
+      if (!cachedClients.length) {
+        box.innerHTML = `<div class="client-card"><div class="c-meta">No clients added yet. Tap "+ Add Client" to start.</div></div>`;
+        return;
+      }
+      box.innerHTML = cachedClients.map(c => {
+        const statusTxt = c.is_live ? "ACTIVE ✅" : (c.paused ? "PAUSED / EXPIRED ⛔" : "INACTIVE");
+        return `
+          <div class="client-card">
+            <div class="c-top">
+              <div>
+                <div class="c-name">${c.name}</div>
+                <div class="c-meta">ID: ${c.client_id} • ${statusTxt} • ${formatCountdown(c.remaining_seconds)}</div>
+              </div>
+            </div>
+            <div class="c-btns">
+              <button class="btn-green" onclick="renewClient('${c.client_id}')">Renew +30d</button>
+              <button class="btn-sm" onclick="openEditClientModal('${c.client_id}')">Edit / Token</button>
+              <button class="btn-red" onclick="togglePauseClient('${c.client_id}', ${!c.paused})">${c.paused ? "Unpause" : "Stop Bot"}</button>
+              <button class="btn-sm" onclick="cleanOldData('${c.client_id}')">Clean >30d Data</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAddModal() {
+      document.getElementById("addOutput").textContent = "";
+      openModal("addModal");
+    }
+
+    async function createClient() {
+      const btn = document.getElementById("btnSaveClient");
+      const out = document.getElementById("addOutput");
+      btn.disabled = true;
+      btn.textContent = "Saving & Setting Webhook...";
+      out.textContent = "";
+      try {
+        const admins = document.getElementById("fAdmins").value.split(",").map(x => Number(x.trim())).filter(x => x > 0);
+        const payload = {
+          name: document.getElementById("fName").value.trim(),
+          avatar_url: document.getElementById("fAvatar").value.trim(),
+          bot_token: document.getElementById("fToken").value.trim(),
+          channel_id: Number(document.getElementById("fChannel").value.trim()),
+          pixel_id: document.getElementById("fPixel").value.trim(),
+          capi_token: document.getElementById("fCapi").value.trim(),
+          test_event_code: document.getElementById("fTestCode").value.trim(),
+          admin_ids: admins,
+          landing_url: document.getElementById("fLanding").value.trim(),
+          validity_days: Number(document.getElementById("fDays").value || 30)
+        };
+        const res = await fetch(`${window.location.origin}/api/clients`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          out.textContent = `Added! client_id: ${data.client_id} | Webhook: ${data.webhook_set ? "Active" : "Check"} | MiniApp: ${data.miniapp_url}`;
+          await loadClientsList();
+        } else {
+          out.textContent = "Failed to add client. Check required fields.";
+        }
+      } catch (e) {
+        out.textContent = "Error saving client.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save & Activate Bot";
+      }
+    }
+
+    function openEditClientModal(cid) {
+      const c = cachedClients.find(x => x.client_id === cid);
+      if (!c) return;
+      document.getElementById("editModalTitle").textContent = `Edit ${c.name}`;
+      document.getElementById("eClientId").value = c.client_id;
+      document.getElementById("eName").value = c.name || "";
+      document.getElementById("eAvatar").value = c.avatar_url || "";
+      document.getElementById("eToken").value = "";
+      document.getElementById("eChannel").value = c.channel_id || "";
+      document.getElementById("ePixel").value = c.pixel_id || "";
+      document.getElementById("eCapi").value = "";
+      document.getElementById("eAdmins").value = (c.admin_ids || []).join(", ");
+      document.getElementById("editOutput").textContent = "";
+      openModal("editClientModal");
+    }
+
+    async function saveClientEdits() {
+      const cid = document.getElementById("eClientId").value;
+      const admins = document.getElementById("eAdmins").value.split(",").map(x => Number(x.trim())).filter(x => x > 0);
+      const tokVal = document.getElementById("eToken").value.trim();
+      const capiVal = document.getElementById("eCapi").value.trim();
+      const payload = {
+        client_id: cid,
+        name: document.getElementById("eName").value.trim(),
+        avatar_url: document.getElementById("eAvatar").value.trim(),
+        channel_id: Number(document.getElementById("eChannel").value.trim()),
+        pixel_id: document.getElementById("ePixel").value.trim(),
+        admin_ids: admins
+      };
+      if (tokVal) payload.bot_token = tokVal;
+      if (capiVal) payload.capi_token = capiVal;
+
+      const res = await fetch(`${window.location.origin}/api/clients/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      document.getElementById("editOutput").textContent = out.ok
+        ? `Updated! Webhook Synced: ${out.webhook_synced ? "Yes" : "Kept"}`
+        : "Update failed.";
+      await loadClientsList();
+    }
+
+    function openBrandEditModal() {
+      document.getElementById("bName").value = document.getElementById("brandTitle").textContent;
+      document.getElementById("bAvatar").value = document.getElementById("brandAvatar").src;
+      document.getElementById("brandOutput").textContent = "";
+      openModal("brandModal");
+    }
+
+    async function saveBrandEdits() {
+      const res = await fetch(`${window.location.origin}/api/clients/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_id: activeClientId,
+          name: document.getElementById("bName").value.trim(),
+          avatar_url: document.getElementById("bAvatar").value.trim()
+        })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        document.getElementById("brandOutput").textContent = "DP & Name updated!";
+        fetchClientStats(true);
+      }
+    }
+
+    async function renewClient(cid) {
+      const res = await fetch(`${window.location.origin}/api/clients/renew`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: cid, days: 30 })
+      });
+      const out = await res.json();
+      if (out.ok) await loadClientsList();
+    }
+
+    async function togglePauseClient(cid, pauseState) {
+      await fetch(`${window.location.origin}/api/clients/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: cid, paused: pauseState })
+      });
+      await loadClientsList();
+    }
+
+    async function cleanOldData(cid) {
+      const res = await fetch(`${window.location.origin}/api/clients/clean-old-data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: cid, days: 30 })
+      });
+      const out = await res.json();
+      alert(`Cleaned ${out.deleted_count || 0} old records (>30 days).`);
+    }
+
+    function openCodeModal() {
+      document.getElementById("codeMsg").textContent = "";
+      openModal("codeModal");
+    }
+
+    async function runCodeUpdate() {
+      const cid = document.getElementById("codeClientSelect").value;
+      const raw = document.getElementById("rawCodeInput").value;
+      const res = await fetch(`${window.location.origin}/api/update-landing-code`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: cid, raw_code: raw })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        document.getElementById("updatedCodeOutput").value = out.updated_code;
+        document.getElementById("codeMsg").textContent = `Updated for ${cid} (${out.track_url}). Design preserved.`;
+      }
+    }
+
+    async function copyUpdatedCode() {
+      const txt = document.getElementById("updatedCodeOutput").value;
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        document.getElementById("codeMsg").textContent = "Copied updated code to clipboard!";
+      } catch (e) {
+        document.getElementById("codeMsg").textContent = "Select and copy from box above.";
+      }
+    }
+
+    function renderAutoApproveUI(enabled) {
+      const toggle = document.getElementById("autoApproveToggle");
+      const sub = document.getElementById("autoApproveSub");
+      toggle.checked = Boolean(enabled);
+      sub.textContent = enabled
+        ? "ON • Channel join requests are approved automatically"
+        : "OFF • Requests stay pending until manual approval";
+    }
+
+    async function toggleAutoApprove(enabled) {
+      try {
+        const res = await fetch(`${window.location.origin}/api/auto-approve?_ts=${Date.now()}`, {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ client_id: activeClientId, enabled: Boolean(enabled) })
+        });
+        const data = await res.json();
+        renderAutoApproveUI(Boolean(data.auto_approve));
+      } catch (e) {
+        fetchClientStats(true);
+      }
+    }
+
+    async function fetchClientStats(showIndicator = false) {
+      if (mode !== "client" || !activeClientId || activeClientId === "master" || isFetching) return;
+      isFetching = true;
+      const syncBtn = document.getElementById("btnSync");
+      if (showIndicator && syncBtn) syncBtn.textContent = "Syncing...";
+
+      try {
+        const q = new URLSearchParams({
+          client_id: activeClientId,
+          _ts: String(Date.now()),
+          _r: Math.random().toString(36).slice(2, 8)
+        });
+        if (activeDate) q.set("date", activeDate);
+
+        const res = await fetch(`${window.location.origin}/api/stats?${q.toString()}`, {
+          method: "GET",
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache" }
+        });
+        if (!res.ok) throw new Error("Bad response");
+        const data = await res.json();
+
+        document.getElementById("brandTitle").textContent = data.client_name || "VIP ANALYTICS";
+        if (data.avatar_url) document.getElementById("brandAvatar").src = data.avatar_url;
+        remainingSeconds = Number(data.remaining_seconds || 0);
+        tickCountdown();
+        renderAutoApproveUI(Boolean(data.auto_approve));
+
+        const clicks = Number(data.total_clicks || 0);
+        const starts = Number(data.bot_starts || 0);
+        const joins = Number(data.real_joins || 0);
+        const capi = Number(data.capi_sent || 0);
+        const rate = Number(data.join_rate || 0);
+
+        document.getElementById("mClicks").textContent = clicks;
+        document.getElementById("mStarts").textContent = starts;
+        document.getElementById("mJoins").textContent = joins;
+        document.getElementById("mCapi").textContent = capi;
+        document.getElementById("mRate").textContent = `${rate}%`;
+        document.getElementById("mBar").style.width = `${Math.min(100, Math.max(0, rate))}%`;
+        document.getElementById("mLastSync").textContent = `Live ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+
+        const list = document.getElementById("feedList");
+        const items = data.recent || [];
+        if (!items.length) {
+          list.innerHTML = `<div class="feed-item"><span class="feed-sub">${activeDate ? `No activity on ${activeDate}.` : "No activity recorded yet."}</span></div>`;
+          return;
+        }
+
+        list.innerHTML = items.map((row) => {
+          const who = row.tg_username ? `@${row.tg_username}` : (row.tg_first_name || "Visitor");
+          const joined = Boolean(row.joined);
+          const capiSent = Boolean(row.capi_sent);
+          return `
+            <div class="feed-item">
+              <div>
+                <div class="feed-id">${row.click_id || "id"} • ${who}</div>
+                <div class="feed-sub">${row.time_label || ""} • Bot: ${row.bot_started ? "Active" : "No"}</div>
+              </div>
+              <div class="badges">
+                <span class="badge ${joined ? "b-joined" : "b-wait"}">${joined ? "Real Join" : "No Join"}</span>
+                ${capiSent ? `<span class="badge b-capi">CAPI OK</span>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        document.getElementById("mLastSync").textContent = "Retrying live...";
+      } finally {
+        isFetching = false;
+        if (syncBtn) syncBtn.textContent = "Sync";
+      }
+    }
+
+    function refreshCurrent() {
+      if (mode === "master") loadClientsList();
+      else fetchClientStats(true);
+    }
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && mode === "client") fetchClientStats(false); });
+    window.addEventListener("pageshow", () => { if (mode === "client") fetchClientStats(false); });
+    window.addEventListener("focus", () => { if (mode === "client") fetchClientStats(false); });
+
+    updateDateButtons();
+    loadClientsList().then(() => {
+      if (mode === "client") fetchClientStats(true);
+    });
+    setInterval(tickCountdown, 1000);
+    setInterval(() => {
+      if (!document.hidden && mode === "client") fetchClientStats(false);
+    }, 2500);
+  </script>
+</body>
+</html>
