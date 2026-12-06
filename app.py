@@ -31,6 +31,8 @@ DEFAULT_AVATAR_URL = os.getenv(
     "https://d1yei2z3i6k35z.cloudfront.net/10628079/6b0e400d66a311.93000637_WhatsAppImage2026-12-01at9.00.14AM.jpeg",
 ).strip()
 
+MAX_AVATAR_LEN = 750_000
+
 fernet_key = base64.urlsafe_b64encode(hashlib.sha256(SECRET_KEY_RAW.encode()).digest())
 cipher = Fernet(fernet_key)
 
@@ -63,6 +65,15 @@ NO_CACHE_HEADERS = {
     "Expires": "0",
     "Surrogate-Control": "no-store",
 }
+
+
+def sanitize_avatar(val: str | None) -> str:
+    clean = (val or "").strip()
+    if not clean:
+        return DEFAULT_AVATAR_URL
+    if len(clean) > MAX_AVATAR_LEN:
+        return DEFAULT_AVATAR_URL
+    return clean
 
 
 def encrypt_val(val: str) -> str:
@@ -106,7 +117,7 @@ def get_master_profile() -> dict:
     return {
         "key": "master_profile",
         "name": (doc.get("name") or "").strip() or "MASTER SAAS CONTROL",
-        "avatar_url": (doc.get("avatar_url") or "").strip() or DEFAULT_AVATAR_URL,
+        "avatar_url": sanitize_avatar(doc.get("avatar_url")),
     }
 
 
@@ -679,7 +690,7 @@ def serialize_client(c: dict) -> dict:
     return {
         "client_id": c["client_id"],
         "name": c.get("name") or c["client_id"],
-        "avatar_url": c.get("avatar_url") or DEFAULT_AVATAR_URL,
+        "avatar_url": sanitize_avatar(c.get("avatar_url")),
         "channel_id": c.get("channel_id") or 0,
         "pixel_id": c.get("pixel_id") or "",
         "test_event_code": c.get("test_event_code") or "",
@@ -708,7 +719,7 @@ async def create_client(payload: CreateClientPayload):
     doc = {
         "client_id": client_id,
         "name": payload.name.strip(),
-        "avatar_url": (payload.avatar_url or "").strip() or DEFAULT_AVATAR_URL,
+        "avatar_url": sanitize_avatar(payload.avatar_url),
         "bot_token_enc": encrypt_val(payload.bot_token.strip()),
         "channel_id": int(payload.channel_id),
         "pixel_id": payload.pixel_id.strip(),
@@ -747,11 +758,7 @@ async def update_client(payload: UpdateClientPayload):
             raise HTTPException(status_code=500, detail="Database not configured")
         cur = get_master_profile()
         new_name = payload.name.strip() if (payload.name is not None and payload.name.strip()) else cur["name"]
-        new_avatar = (
-            (payload.avatar_url.strip() or DEFAULT_AVATAR_URL)
-            if payload.avatar_url is not None
-            else cur["avatar_url"]
-        )
+        new_avatar = sanitize_avatar(payload.avatar_url) if payload.avatar_url is not None else cur["avatar_url"]
         meta_col.update_one(
             {"key": "master_profile"},
             {"$set": {"key": "master_profile", "name": new_name, "avatar_url": new_avatar, "updated_at": now}},
@@ -776,7 +783,7 @@ async def update_client(payload: UpdateClientPayload):
     if payload.name is not None and payload.name.strip():
         updates["name"] = payload.name.strip()
     if payload.avatar_url is not None:
-        updates["avatar_url"] = payload.avatar_url.strip() or DEFAULT_AVATAR_URL
+        updates["avatar_url"] = sanitize_avatar(payload.avatar_url)
     if payload.channel_id is not None:
         updates["channel_id"] = int(payload.channel_id)
     if payload.pixel_id is not None:
