@@ -50,6 +50,7 @@ mongo_client = (
     else None
 )
 db = mongo_client["multi_client_saas"] if mongo_client is not None else None
+meta_col = db["saas_meta"] if db is not None else None
 clients_col = db["clients"] if db is not None else None
 clicks_col = db["clicks"] if db is not None else None
 events_col = db["events"] if db is not None else None
@@ -91,6 +92,22 @@ def ensure_indexes():
         clicks_col.create_index([("created_at", ASCENDING)], expireAfterSeconds=60 * 60 * 24 * 30)
     except Exception:
         pass
+
+
+def get_master_profile() -> dict:
+    default_doc = {
+        "key": "master_profile",
+        "name": "MASTER SAAS CONTROL",
+        "avatar_url": DEFAULT_AVATAR_URL,
+    }
+    if meta_col is None:
+        return default_doc
+    doc = meta_col.find_one({"key": "master_profile"}) or {}
+    return {
+        "key": "master_profile",
+        "name": (doc.get("name") or "").strip() or "MASTER SAAS CONTROL",
+        "avatar_url": (doc.get("avatar_url") or "").strip() or DEFAULT_AVATAR_URL,
+    }
 
 
 async def tg_api(bot_token: str, method: str, payload: dict) -> dict:
@@ -206,7 +223,6 @@ def inject_tracking_into_code(raw_code: str, client_id: str, pixel_id: str = "")
     track_url = f"{PUBLIC_BASE_URL}/api/track-click" if PUBLIC_BASE_URL else "/api/track-click"
     code = raw_code
 
-    # Replace existing TRACK_API_URL / track-click endpoint if already present
     code = re.sub(
         r'(const\s+TRACK_API_URL\s*=\s*["\'])[^"\']*(["\'])',
         rf"\g<1>{track_url}\g<2>",
@@ -223,7 +239,6 @@ def inject_tracking_into_code(raw_code: str, client_id: str, pixel_id: str = "")
         code,
     )
 
-    # If neither TRACK_API_URL nor /api/track-click was in original code, append a clean non-intrusive block
     if "/api/track-click" not in code:
         pixel_block = ""
         if pixel_id:
@@ -444,12 +459,13 @@ async def handle_master_update(update: dict):
         if MASTER_ADMIN_IDS and uid not in MASTER_ADMIN_IDS:
             return
         if PUBLIC_BASE_URL:
+            prof = get_master_profile()
             await tg_api(
                 MASTER_BOT_TOKEN,
                 "sendMessage",
                 {
                     "chat_id": chat_id,
-                    "text": "⚡ *MASTER SAAS CONTROL*\n\nManage clients, update landing page code, and handle 30-day renewals.",
+                    "text": f"⚡ *{prof['name']}*\n\nManage clients, update landing page code, and handle 30-day renewals.",
                     "parse_mode": "Markdown",
                     "reply_markup": {
                         "inline_keyboard": [
@@ -725,6 +741,27 @@ async def create_client(payload: CreateClientPayload):
 
 @app.post("/api/clients/update")
 async def update_client(payload: UpdateClientPayload):
+    now = datetime.now(timezone.utc)
+    if payload.client_id == "master":
+        if meta_col is None:
+            raise HTTPException(status_code=500, detail="Database not configured")
+        cur = get_master_profile()
+        new_name = payload.name.strip() if (payload.name is not None and payload.name.strip()) else cur["name"]
+        new_avatar = (
+            (payload.avatar_url.strip() or DEFAULT_AVATAR_URL)
+            if payload.avatar_url is not None
+            else cur["avatar_url"]
+        )
+        meta_col.update_one(
+            {"key": "master_profile"},
+            {"$set": {"key": "master_profile", "name": new_name, "avatar_url": new_avatar, "updated_at": now}},
+            upsert=True,
+        )
+        return JSONResponse(
+            content={"ok": True, "webhook_synced": False, "master_profile": get_master_profile()},
+            headers=NO_CACHE_HEADERS,
+        )
+
     if clients_col is None:
         raise HTTPException(status_code=500, detail="Database not configured")
     c_doc = clients_col.find_one({"client_id": payload.client_id})
@@ -732,7 +769,7 @@ async def update_client(payload: UpdateClientPayload):
         raise HTTPException(status_code=404, detail="Client not found")
 
     old_token = decrypt_val(c_doc.get("bot_token_enc") or "")
-    updates: dict = {"updated_at": datetime.now(timezone.utc)}
+    updates: dict = {"updated_at": now}
     token_changed = False
     new_token_plain = old_token
 
@@ -841,8 +878,12 @@ async def update_landing_code(payload: UpdateCodePayload):
 
 @app.get("/api/clients")
 async def list_clients(tg_user_id: int | None = None):
+    master_prof = get_master_profile()
     if clients_col is None:
-        return JSONResponse(content={"clients": [], "is_master_admin": True}, headers=NO_CACHE_HEADERS)
+        return JSONResponse(
+            content={"clients": [], "is_master_admin": True, "master_profile": master_prof},
+            headers=NO_CACHE_HEADERS,
+        )
 
     is_master_admin = (not MASTER_ADMIN_IDS) or (tg_user_id in MASTER_ADMIN_IDS if tg_user_id is not None else True)
     query: dict = {}
@@ -855,7 +896,7 @@ async def list_clients(tg_user_id: int | None = None):
         rows.append(serialize_client(c))
 
     return JSONResponse(
-        content={"clients": rows, "is_master_admin": is_master_admin},
+        content={"clients": rows, "is_master_admin": is_master_admin, "master_profile": master_prof},
         headers=NO_CACHE_HEADERS,
     )
 
