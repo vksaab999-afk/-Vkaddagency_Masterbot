@@ -259,13 +259,21 @@
 
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); padding: 14px; overflow: auto; z-index: 60; }
     .modal-card { max-width: 480px; margin: 12px auto; background: var(--panel); border: 1px solid rgba(255, 209, 102, 0.38); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .f-group { display: flex; flex-direction: column; gap: 4px; }
+    .f-group { display: flex; flex-direction: column; gap: 5px; }
     .f-lbl { font-size: 11px; font-weight: 700; color: var(--gold); }
-    .f-inp, .f-ta {
+    .f-inp, .f-ta, .f-file {
       width: 100%; background: #090d16; color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 9px 11px; font-size: 12px;
     }
+    .f-file { padding: 7px 9px; font-size: 11px; }
     .f-ta { min-height: 120px; font-family: Consolas, monospace; font-size: 11px; resize: vertical; }
+    .upload-preview-row {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px; padding: 8px 10px;
+    }
+    .upload-preview-img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--gold); }
+    .upload-hint { font-size: 11px; color: var(--muted); }
     .btn-save { width: 100%; padding: 11px; border-radius: 12px; border: none; background: linear-gradient(135deg, #ffd166, #f59e0b); color: #07090e; font-weight: 900; font-size: 13px; cursor: pointer; }
     .btn-cancel { width: 100%; padding: 9px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: transparent; color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer; }
     .msg-box { font-size: 11px; color: var(--green); word-break: break-all; line-height: 1.45; }
@@ -294,7 +302,7 @@
     </div>
   </div>
 
-  <!-- MASTER ADMIN VIEW (No Funnel Analytics Clutter) -->
+  <!-- MASTER ADMIN VIEW -->
   <div id="masterView" style="display:none;">
     <div id="clientsListBox"></div>
   </div>
@@ -369,7 +377,15 @@
     <div class="modal-card">
       <div class="app-title">+ Add New Client</div>
       <div class="f-group"><span class="f-lbl">Client Name *</span><input class="f-inp" id="fName" placeholder="e.g. Rahul VIP Channel" /></div>
-      <div class="f-group"><span class="f-lbl">DP / Logo Image URL</span><input class="f-inp" id="fAvatar" placeholder="https://..." /></div>
+      <div class="f-group">
+        <span class="f-lbl">Upload Photo From Device</span>
+        <input class="f-file" id="fAvatarFile" type="file" accept="image/*" onchange="handleFileSelected(this, 'fAvatar', 'fAvatarPreview')" />
+        <div class="upload-preview-row">
+          <img class="upload-preview-img" id="fAvatarPreview" src="https://d1yei2z3i6k35z.cloudfront.net/10628079/6b0e400d66a311.93000637_WhatsAppImage2026-12-01at9.00.14AM.jpeg" alt="Preview" />
+          <span class="upload-hint">Select photo from gallery or paste image URL below</span>
+        </div>
+        <input class="f-inp" id="fAvatar" placeholder="Optional image URL (auto-filled when you upload photo)" />
+      </div>
       <div class="f-group"><span class="f-lbl">Client Bot Token *</span><input class="f-inp" id="fToken" placeholder="123456789:AAF..." /></div>
       <div class="f-group"><span class="f-lbl">Telegram Channel ID *</span><input class="f-inp" id="fChannel" placeholder="-1001234567890" /></div>
       <div class="f-group"><span class="f-lbl">Meta Pixel ID</span><input class="f-inp" id="fPixel" placeholder="2014734649195940" /></div>
@@ -384,13 +400,21 @@
     </div>
   </div>
 
-  <!-- EDIT CLIENT MODAL (Token / Admins / Pixel / CAPI / DP / Name) -->
+  <!-- EDIT CLIENT MODAL -->
   <div class="modal-bg" id="editClientModal">
     <div class="modal-card">
       <div class="app-title" id="editModalTitle">Edit Client</div>
       <input type="hidden" id="eClientId" />
       <div class="f-group"><span class="f-lbl">Name</span><input class="f-inp" id="eName" /></div>
-      <div class="f-group"><span class="f-lbl">DP / Avatar URL</span><input class="f-inp" id="eAvatar" /></div>
+      <div class="f-group">
+        <span class="f-lbl">Upload New Photo</span>
+        <input class="f-file" id="eAvatarFile" type="file" accept="image/*" onchange="handleFileSelected(this, 'eAvatar', 'eAvatarPreview')" />
+        <div class="upload-preview-row">
+          <img class="upload-preview-img" id="eAvatarPreview" src="https://d1yei2z3i6k35z.cloudfront.net/10628079/6b0e400d66a311.93000637_WhatsAppImage2026-12-01at9.00.14AM.jpeg" alt="Preview" />
+          <span class="upload-hint">Choose photo from phone/PC or keep existing URL</span>
+        </div>
+        <input class="f-inp" id="eAvatar" placeholder="Image URL or uploaded photo" />
+      </div>
       <div class="f-group"><span class="f-lbl">New Bot Token (Leave blank to keep current)</span><input class="f-inp" id="eToken" placeholder="Paste new token if changing" /></div>
       <div class="f-group"><span class="f-lbl">Channel ID</span><input class="f-inp" id="eChannel" /></div>
       <div class="f-group"><span class="f-lbl">Meta Pixel ID</span><input class="f-inp" id="ePixel" /></div>
@@ -402,12 +426,20 @@
     </div>
   </div>
 
-  <!-- BRAND QUICK EDIT MODAL (For Master & Client Name + Photo) -->
+  <!-- BRAND QUICK EDIT MODAL (Direct Photo Upload + Name) -->
   <div class="modal-bg" id="brandModal">
     <div class="modal-card">
       <div class="app-title">Edit Name & Photo</div>
       <div class="f-group"><span class="f-lbl">Display Name</span><input class="f-inp" id="bName" /></div>
-      <div class="f-group"><span class="f-lbl">Photo / Avatar Image URL</span><input class="f-inp" id="bAvatar" /></div>
+      <div class="f-group">
+        <span class="f-lbl">Choose Photo From Gallery / Device</span>
+        <input class="f-file" id="bAvatarFile" type="file" accept="image/*" onchange="handleFileSelected(this, 'bAvatar', 'bAvatarPreview')" />
+        <div class="upload-preview-row">
+          <img class="upload-preview-img" id="bAvatarPreview" src="https://d1yei2z3i6k35z.cloudfront.net/10628079/6b0e400d66a311.93000637_WhatsAppImage2026-12-01at9.00.14AM.jpeg" alt="Preview" />
+          <span class="upload-hint" id="bUploadStatus">Direct gallery upload — no link needed</span>
+        </div>
+        <input type="hidden" id="bAvatar" />
+      </div>
       <button class="btn-save" onclick="saveBrandEdits()">Save Name & Photo</button>
       <button class="btn-cancel" onclick="closeModal('brandModal')">Close</button>
       <div class="msg-box" id="brandOutput"></div>
@@ -460,6 +492,51 @@
 
     function openModal(id) { document.getElementById(id).style.display = "block"; }
     function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+    function compressImageToDataUrl(file, maxSize = 360, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxSize) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else if (h >= w && h > maxSize) {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, w);
+            canvas.height = Math.max(1, h);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleFileSelected(inputEl, targetInputId, previewImgId) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 360, 0.8);
+        document.getElementById(targetInputId).value = dataUrl;
+        if (previewImgId) document.getElementById(previewImgId).src = dataUrl;
+        const st = document.getElementById("bUploadStatus");
+        if (st && targetInputId === "bAvatar") st.textContent = `Photo ready (${Math.round(dataUrl.length / 1024)} KB)`;
+      } catch (e) {
+        const st = document.getElementById("bUploadStatus");
+        if (st && targetInputId === "bAvatar") st.textContent = "Could not read photo, try another image.";
+      }
+    }
 
     function getISTDateString(offsetDays = 0) {
       const now = new Date(Date.now() + (5.5 * 60 + offsetDays * 1440) * 60000);
@@ -566,6 +643,9 @@
 
     function openAddModal() {
       document.getElementById("addOutput").textContent = "";
+      document.getElementById("fAvatarFile").value = "";
+      document.getElementById("fAvatar").value = "";
+      document.getElementById("fAvatarPreview").src = document.getElementById("brandAvatar").src;
       openModal("addModal");
     }
 
@@ -616,6 +696,8 @@
       document.getElementById("eClientId").value = c.client_id;
       document.getElementById("eName").value = c.name || "";
       document.getElementById("eAvatar").value = c.avatar_url || "";
+      document.getElementById("eAvatarFile").value = "";
+      document.getElementById("eAvatarPreview").src = c.avatar_url || document.getElementById("brandAvatar").src;
       document.getElementById("eToken").value = "";
       document.getElementById("eChannel").value = c.channel_id || "";
       document.getElementById("ePixel").value = c.pixel_id || "";
@@ -654,8 +736,13 @@
     }
 
     function openBrandEditModal() {
-      document.getElementById("bName").value = document.getElementById("brandTitle").textContent;
-      document.getElementById("bAvatar").value = document.getElementById("brandAvatar").src;
+      const curTitle = document.getElementById("brandTitle").textContent;
+      const curSrc = document.getElementById("brandAvatar").src;
+      document.getElementById("bName").value = curTitle;
+      document.getElementById("bAvatar").value = curSrc;
+      document.getElementById("bAvatarFile").value = "";
+      document.getElementById("bAvatarPreview").src = curSrc;
+      document.getElementById("bUploadStatus").textContent = "Direct gallery upload — no link needed";
       document.getElementById("brandOutput").textContent = "";
       openModal("brandModal");
     }
