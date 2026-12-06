@@ -12,7 +12,7 @@
     :root {
       --bg: #07090e;
       --panel: #101622;
-      --border: rgba(255, 209, 102, 0.2);
+      --border: rgba(255, 209, 102, 0.22);
       --gold: #ffd166;
       --gold-dim: rgba(255, 209, 102, 0.14);
       --green: #34d399;
@@ -36,25 +36,34 @@
 
     .header {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 11px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 14px;
       margin-bottom: 12px;
-      gap: 8px;
     }
 
-    .brand-row { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
 
     .avatar {
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       object-fit: cover;
       border: 2px solid var(--gold);
       flex-shrink: 0;
+    }
+
+    .brand-info {
+      flex: 1;
+      min-width: 0;
     }
 
     .app-title {
@@ -63,15 +72,20 @@
       color: var(--gold);
       letter-spacing: 0.3px;
       text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.25;
+      word-break: break-word;
     }
 
-    .app-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .app-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
     .countdown-pill {
       display: inline-block;
-      margin-top: 4px;
+      margin-top: 6px;
       font-size: 11px;
       font-weight: 800;
       color: var(--green);
@@ -80,15 +94,24 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
-    .countdown-pill.expired { color: var(--red); background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.35); }
+    .countdown-pill.expired {
+      color: var(--red);
+      background: rgba(248, 113, 113, 0.14);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
 
-    .head-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    .head-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
 
     .btn-sm {
       background: var(--gold-dim);
       border: 1px solid rgba(255, 209, 102, 0.45);
       color: var(--gold);
-      padding: 7px 10px;
+      padding: 7px 11px;
       border-radius: 10px;
       font-size: 11px;
       font-weight: 700;
@@ -257,14 +280,14 @@
         src="https://d1yei2z3i6k35z.cloudfront.net/10628079/6b0e400d66a311.93000637_WhatsAppImage2026-12-01at9.00.14AM.jpeg"
         alt="Avatar"
       />
-      <div>
+      <div class="brand-info">
         <div class="app-title" id="brandTitle">VIP ANALYTICS</div>
         <div class="app-sub" id="scopeLabel">All Time • Real-Time Live Sync</div>
         <div class="countdown-pill" id="countdownBadge" style="display:none;">30d 00h 00m left</div>
       </div>
     </div>
     <div class="head-actions" id="headerActions">
-      <button class="btn-sm" id="btnEditBrand" style="display:none;" onclick="openBrandEditModal()">Edit</button>
+      <button class="btn-sm" id="btnEditBrand" style="display:none;" onclick="openBrandEditModal()">Edit Name & Photo</button>
       <button class="btn-sm" id="btnAddClient" style="display:none;" onclick="openAddModal()">+ Add Client</button>
       <button class="btn-sm" id="btnCodeTool" style="display:none;" onclick="openCodeModal()">Code Updater</button>
       <button class="btn-sm" id="btnSync" onclick="refreshCurrent()">Sync</button>
@@ -379,13 +402,13 @@
     </div>
   </div>
 
-  <!-- BRAND QUICK EDIT MODAL (For Client DP & Name) -->
+  <!-- BRAND QUICK EDIT MODAL (For Master & Client Name + Photo) -->
   <div class="modal-bg" id="brandModal">
     <div class="modal-card">
-      <div class="app-title">Edit Profile (DP & Name)</div>
+      <div class="app-title">Edit Name & Photo</div>
       <div class="f-group"><span class="f-lbl">Display Name</span><input class="f-inp" id="bName" /></div>
-      <div class="f-group"><span class="f-lbl">DP / Image URL</span><input class="f-inp" id="bAvatar" /></div>
-      <button class="btn-save" onclick="saveBrandEdits()">Update DP & Name</button>
+      <div class="f-group"><span class="f-lbl">Photo / Avatar Image URL</span><input class="f-inp" id="bAvatar" /></div>
+      <button class="btn-save" onclick="saveBrandEdits()">Save Name & Photo</button>
       <button class="btn-cancel" onclick="closeModal('brandModal')">Close</button>
       <div class="msg-box" id="brandOutput"></div>
     </div>
@@ -491,12 +514,16 @@
         const res = await fetch(`${window.location.origin}/api/clients${q}`, { cache: "no-store" });
         const data = await res.json();
         cachedClients = data.clients || [];
+        const mp = data.master_profile || {};
 
         const sel = document.getElementById("codeClientSelect");
         sel.innerHTML = cachedClients.map(c => `<option value="${c.client_id}">${c.name} (${c.client_id})</option>`).join("");
 
+        document.getElementById("btnEditBrand").style.display = "inline-block";
+
         if (mode === "master") {
-          document.getElementById("brandTitle").textContent = "MASTER SAAS CONTROL";
+          document.getElementById("brandTitle").textContent = mp.name || "MASTER SAAS CONTROL";
+          if (mp.avatar_url) document.getElementById("brandAvatar").src = mp.avatar_url;
           document.getElementById("scopeLabel").textContent = "Client Management • Code Updater • 30d Renewals";
           document.getElementById("btnAddClient").style.display = "inline-block";
           document.getElementById("btnCodeTool").style.display = "inline-block";
@@ -504,7 +531,6 @@
           document.getElementById("clientView").style.display = "none";
           renderMasterClients();
         } else {
-          document.getElementById("btnEditBrand").style.display = "inline-block";
           document.getElementById("masterView").style.display = "none";
           document.getElementById("clientView").style.display = "block";
         }
@@ -635,19 +661,27 @@
     }
 
     async function saveBrandEdits() {
+      const targetId = mode === "master" ? "master" : activeClientId;
+      const newName = document.getElementById("bName").value.trim();
+      const newAvatar = document.getElementById("bAvatar").value.trim();
       const res = await fetch(`${window.location.origin}/api/clients/update`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          client_id: activeClientId,
-          name: document.getElementById("bName").value.trim(),
-          avatar_url: document.getElementById("bAvatar").value.trim()
+          client_id: targetId,
+          name: newName,
+          avatar_url: newAvatar
         })
       });
       const out = await res.json();
       if (out.ok) {
-        document.getElementById("brandOutput").textContent = "DP & Name updated!";
-        fetchClientStats(true);
+        if (newName) document.getElementById("brandTitle").textContent = newName;
+        if (newAvatar) document.getElementById("brandAvatar").src = newAvatar;
+        document.getElementById("brandOutput").textContent = "Name & Photo updated!";
+        if (mode === "master") await loadClientsList();
+        else await fetchClientStats(true);
+      } else {
+        document.getElementById("brandOutput").textContent = "Update failed.";
       }
     }
 
@@ -757,7 +791,7 @@
         if (!res.ok) throw new Error("Bad response");
         const data = await res.json();
 
-        document.getElementById("brandTitle").textContent = data.client_name || "VIP ANALYTICS";
+        document.getElementById("brandTitle").textContent = data.name || "VIP ANALYTICS";
         if (data.avatar_url) document.getElementById("brandAvatar").src = data.avatar_url;
         remainingSeconds = Number(data.remaining_seconds || 0);
         tickCountdown();
